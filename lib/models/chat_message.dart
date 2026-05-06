@@ -1,36 +1,56 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-enum MessageSender { user, bot }
+enum MessageSender { user, bot, agent }
 
 class ChatMessage {
   final String id;
   final String text;
   final MessageSender sender;
   final DateTime timestamp;
-  final bool isLoading;
 
   ChatMessage({
     required this.id,
     required this.text,
     required this.sender,
     required this.timestamp,
-    this.isLoading = false,
   });
 
   factory ChatMessage.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
+    MessageSender sender;
+    switch (data['sender']) {
+      case 'bot':
+        sender = MessageSender.bot;
+        break;
+      case 'agent':
+        sender = MessageSender.agent;
+        break;
+      default:
+        sender = MessageSender.user;
+    }
     return ChatMessage(
       id: doc.id,
       text: data['text'] ?? '',
-      sender: data['sender'] == 'bot' ? MessageSender.bot : MessageSender.user,
+      sender: sender,
       timestamp: (data['timestamp'] as Timestamp).toDate(),
     );
   }
 
   Map<String, dynamic> toMap() {
+    String senderStr;
+    switch (sender) {
+      case MessageSender.bot:
+        senderStr = 'bot';
+        break;
+      case MessageSender.agent:
+        senderStr = 'agent';
+        break;
+      default:
+        senderStr = 'user';
+    }
     return {
       'text': text,
-      'sender': sender == MessageSender.bot ? 'bot' : 'user',
+      'sender': senderStr,
       'timestamp': Timestamp.fromDate(timestamp),
     };
   }
